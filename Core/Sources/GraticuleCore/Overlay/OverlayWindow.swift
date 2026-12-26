@@ -195,8 +195,10 @@ package class OverlayWindow: NSWindow, OverlayWindowProtocol {
 
     /// Change the zoom asked for, and ease the lens toward it frame by frame.
     private func zoom(_ change: (inout ZoomControl) -> Void) {
+        let before = zoomControl.target
         change(&zoomControl)
         guard zoomLens != nil else { return }
+        if let event = ZoomStops.event(from: before, to: zoomControl.target) { Feedback.give(event) }
         if zoomLink == nil {
             zoomLink = displayLink(target: self, selector: #selector(zoomFrame(_:)))
             zoomLink?.add(to: .main, forMode: .common)

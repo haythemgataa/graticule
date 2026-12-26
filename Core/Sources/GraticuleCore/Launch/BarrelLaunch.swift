@@ -38,6 +38,7 @@ package final class BarrelLaunch: LaunchAnimation {
     }
 
     override var reveal: (from: CGFloat, to: CGFloat) { BarrelScale.reveal }
+    override var sound: Feedback.Event? { .launchMeasure }
 
     override func build() {
         add(BarrelScale(radius: Look.radius.across, low: reach.left, high: reach.right), vertical: false)

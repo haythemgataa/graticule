@@ -67,7 +67,7 @@ Core (Core/) — GraticuleCore, a local Swift package with no dependencies (open
       │   ├─ OverlayWindow.swift        — shared window base (config, tracking, throttle)
       │   ├─ ScreenCapture.swift        — shared ScreenCaptureKit batch capture (all screens, 5s cap)
       │   ├─ CoordinateConverter.swift  — AppKit ↔ CG point + rect conversion
-      │   ├─ Lens.swift                 — the zoom lens: its look (LensLook), geometry (Lens) and easing (ZoomControl)
+      │   ├─ Lens.swift                 — the zoom lens: its look (LensLook), geometry (Lens), whole-number stops and easing (ZoomControl)
       │   ├─ ZoomState.swift            — what is left of the full-screen zoom: Alignment Guides still places lines through it, always at 1x
       │   ├─ CursorManager.swift        — state machine, 5 states, cursorUpdate pattern
       │   └─ PermissionChecker.swift    — screen recording check/request
@@ -89,6 +89,9 @@ Core (Core/) — GraticuleCore, a local Swift package with no dependencies (open
       │   ├─ GuideLine.swift            — line rendering, the preview's position pill (a GlassPill)
       │   ├─ GuideLineStyle.swift       — 5 color presets (dynamic, red, green, orange, blue)
       │   └─ ColorRingIndicator.swift — the 5 colors as a ring that turns around the cursor, auto-hide
+      ├─ Feedback/
+      │   ├─ Feedback.swift             — public: what the overlay lets you feel and hear (events, haptics, the players)
+      │   └─ Sounds/                    — 6 small wav files, made with earshot; in the package's resource bundle
       ├─ Launch/
       │   ├─ LaunchAnimation.swift      — base for a tool's launch animation: timeline, hand-over, shared drawing, easings
       │   ├─ BarrelLaunch.swift         — Measure: a scale unrolls and slides onto the edges
@@ -126,6 +129,7 @@ Scripts (scripts/)
   ├─ generate-appcast.sh           — Sparkle appcast.xml generation from env vars
   ├─ make-app-icon.swift           — app icon and in-app icons from the three square Blender renders
   ├─ make-art.swift                — draws the DMG background and the README banners
+  ├─ sounds.json                   — the earshot spec the overlay's sounds were made from
   └─ assets/dmg-background.png     — 1200×864 branded DMG background (600×432 window)
 ```
 
@@ -562,7 +566,11 @@ under it. Nothing else on screen scales or pans, so a point of the window is alw
 of the capture, at any zoom. Both tools get it from `OverlayWindow`.
 
 ### Input
-- **Scroll** (a wheel or two fingers) and **pinch** zoom smoothly from 2x to 16x. The lens never stays
+- **Scroll** (a wheel or two fingers) and **pinch** zoom from 2x to 16x, a whole number at a time:
+  the zoom asked for (`ZoomControl.target`) is always the whole zoom nearest to where the scroll
+  has got to (`level`), and the lens eases into it, so it never rests between two. The next whole
+  zoom takes over 0.6 of the way there (`hold`), so a scroll wavering half way doesn't flip, and a
+  new gesture sets out from the whole zoom the lens is on. The lens never stays
   between 1x and 2x: from 1x they open it straight to 2x, and scrolling out from 2x closes it, each
   after 0.15 doublings that way (`openingEffort`: 25 points scrolled, or one wheel notch), so a stray
   touch does neither. A new gesture starts that count over (`ZoomControl.startGesture`).
@@ -759,6 +767,8 @@ UserDefaults via `AppPreferences`:
 | hideHintBar | Bool | false | Read and written inverted as `AppPreferences.showHintBar`: the Show Hint Bar switch (General tab, on by default) |
 | corrections | String | unset | Read and written as `AppPreferences.countsBorders`: the Count 1px Borders switch (Measure tab, on by default). "none" is off, anything else on ("own" once the switch is used), so a choice from the Smart / Always / Never menu it replaced carries over: Never as off, the other two as on |
 | passesThroughText | Bool | unset | Lines Pass Through Text (Measure tab): what a Measure session starts with. Unset means on. T in the overlay switches it for that session only |
+| playsSounds | Bool | unset | Play Sounds (General tab): the overlay's sounds. Unset means on |
+| usesHaptics | Bool | unset | Haptic Feedback (General tab): taps on a Force Touch trackpad. Unset means on |
 | remembersGuideStyle | Bool | false | Remember Color and Direction: start Guides with `guideStyle`/`guideDirection` (Alignment tab) |
 | guideStyle | String | "dynamic" | Color the last Guides session ended with (`GuideLineStyle` raw value). Saved even while Remember is off |
 | guideDirection | String | "vertical" | Direction the last Guides session ended with: vertical, horizontal. Saved even while Remember is off |
@@ -818,6 +828,7 @@ UserDefaults via `AppPreferences`:
 - Zoom: a lens per window, closed when the cursor leaves that screen
 - Zoom feedback: a plate in front of the pill; the hint bar's Z keycap flashes it on a Z press
 - Hint bar: expanded → collapsed after 3s, bottom ↔ top slide
+- A run of ticks as a tool opens, and a click and a trackpad tap for each step of the zoom (section 20)
 - 10-minute inactivity watchdog auto-exits
 - SIGTERM during a session restores the cursor, then quits the app. `handleExit()` restores `SIG_DFL` so the app is killable between sessions
 - No warmup capture; if no screen could be captured the session aborts (`onSessionEnd`)
@@ -1037,6 +1048,7 @@ private func launchMeasure() {
     guard canRecordScreen() else { return }
     hotkeyController.sessionStarted(command: .measure)
     let prefs = AppPreferences.shared
+    applyFeedback(prefs)   // Feedback.playsSounds / usesHaptics, for the session about to start
     MeasureCoordinator.shared.run(hideHintBar: !prefs.showHintBar, countsBorders: prefs.countsBorders,
                                   passesThroughText: prefs.passesThroughText)
 }
@@ -1045,6 +1057,7 @@ private func launchAlignmentGuides() {
     guard canRecordScreen() else { return }
     hotkeyController.sessionStarted(command: .alignmentGuides)
     let prefs = AppPreferences.shared
+    applyFeedback(prefs)
     let remembers = prefs.remembersGuideStyle
     AlignmentGuidesCoordinator.shared.run(
         hideHintBar: !prefs.showHintBar,
@@ -1056,6 +1069,7 @@ private func launchAlignmentGuides() {
 
 `applicationDidFinishLaunching` also calls `MeasureCoordinator.prepareTextFinding()`: the system
 prepares Vision's text models once per app, and that should be over before the first overlay (section 6).
+It calls `Feedback.prepare()` too, which reads the sounds in the background.
 
 ---
 
@@ -1130,7 +1144,8 @@ Measure's `handleExit()` first cancels its search for text, which can still be r
   40pt and `GraticuleIcon` above, not `NSApp.applicationIconImage`: that one carries the tile's
   margin and shadow
 - General: header (name with a Beta badge for 0.x versions, "Version X (build)", Check for
-  Updates…), Launch at Login, Show Hint Bar, auto-update toggle, footer (copyright, View on GitHub)
+  Updates…), Launch at Login, Show Hint Bar, Play Sounds, Haptic Feedback (switching one on plays
+  it once, alone: `Feedback.sample()`), auto-update toggle, footer (copyright, View on GitHub)
 - Measure: header, Keyboard Shortcut row (recorder, footer on toggle-off / cross-switch), Measurements
   (Count 1px Borders switch, with a short explanation of what on or off does; Lines Pass Through Text
   switch → `passesThroughText`, for text and icons alike, whose explanation also follows the switch and names the T key; the footer
@@ -1734,8 +1749,9 @@ Bugs encountered and fixed — avoid re-introducing these:
   boxes reads the gap, no ticks; a divider (a header's bottom line, a sidebar's edge, a table's
   grid line) gets no tick
 - [ ] Count 1px Borders off: no ticks anywhere, a bordered box reads its inside
-- [ ] Scrolling (wheel and two fingers) and pinching open the lens straight to 2x, zoom smoothly up to
-  16x, and close it from 2x: never anything in between, and a light touch does neither; Z steps
+- [ ] Scrolling (wheel and two fingers) and pinching open the lens straight to 2x, zoom up to 16x
+  one whole number at a time (it eases from each into the next and never rests between two), and
+  close it from 2x: never anything in between, and a light touch does neither; Z steps
   2x, 4x, 8x, 16x and back to 1x
 - [ ] The lens opens out of the cursor, grows with the zoom, and its ticks turn with it; it closes
   back into the cursor
@@ -1785,6 +1801,16 @@ Bugs encountered and fixed — avoid re-introducing these:
 - [ ] Hint bar clears MacBook notch when at top
 - [ ] Show Hint Bar preference works (both commands), on by default
 - [ ] CPU stays low (<5%) during mouse movement
+- [ ] Sounds: each tool opens with its own run of ticks, in time with its launch animation, and it
+  stops with the animation when a click, key or real move cuts that short; none with Reduce Motion
+- [ ] A drag that finds nothing knocks and taps; nothing sounds for arrow keys, a snap, placing or
+  removing, T, Tab, Space, moving the mouse or ESC
+- [ ] Zoom: the lens opening and closing sound and tap; every whole zoom from 3x to 16x clicks and
+  taps once on the way in and out, a scroll resting half way between two doesn't rattle, and a fast
+  scroll through many stays smooth; Z clicks at every step
+- [ ] A tap on the trackpad for coming onto a selection or guide a click would remove
+- [ ] Play Sounds and Haptic Feedback off: silent, no taps, from the next session; switching one on in
+  Settings plays it once
 - [ ] Measure: cursor hidden on launch, CAShapeLayer crosshair visible
 - [ ] Guides: resize cursor visible on launch
 - [ ] 10-minute inactivity auto-exit works
@@ -1874,3 +1900,52 @@ Bugs encountered and fixed — avoid re-introducing these:
 - [ ] DMG background fills the 600x432 window (not cropped to the top-left quarter), icons centered vertically
 - [ ] Settings General shows the tagged version and build number, not 1.0 (1)
 - [ ] Tag push triggers CI and produces signed, notarized DMG
+
+---
+
+## 20. Feedback: Sounds and Haptics
+
+`Feedback` (Core, `Feedback/Feedback.swift`) is kept to three things: a tool opening, a drag that
+found nothing, and the zoom. Everything else is silent and still, by choice: arrow keys, a snap,
+placing and removing, T, Tab, Space, the launch landing, ESC (all tried in the first version, and
+too much). Code calls `Feedback.give(.event)`; the event knows its sound and its haptic pattern.
+
+| Event | When | Sound | Haptic |
+|-------|------|-------|--------|
+| launchMeasure | Barrel starts (`LaunchAnimation.sound`) | nine very soft touches (`tap/glass`, a finger touching a screen, cut above 4 kHz, at -29 LUFS): a ratchet slowing to rest over half a second, as the scale unrolls, and one more as its ends land (0.76 s) | none |
+| launchGuides | Snap starts | eleven of the same touches: five light ones scattering (0 to 0.19 s), then six snapping in (0.52 to 0.70 s), every one at the same level: with the second run louder it read as two sounds | none |
+| miss | a drag found no object (the shake) | a quick double knock on wood (`knock/double`) | generic |
+| hover | the cursor came onto a selection or guide a click would remove | none | alignment |
+| lensOpen | the zoom lens opens | the same touch alone (`tap/glass`, 4 semitones up, cut above 3.5 kHz, at -26 LUFS) | level change |
+| lensClose | the zoom lens closes | the same touch, 3 semitones down | level change |
+| zoomStep | the zoom asked for changes to another whole number | a tiny dry click (`tick/soft`) | level change |
+
+- **Launch sounds** belong to the animation: `LaunchAnimation.start` plays its `sound`, and a launch
+  cut short (a click, a key, a real move, exit) fades it out in 0.06 s (`Feedback.hush`). With
+  Reduce Motion there is no animation and no sound. The ticks are timed to the drawing by hand
+  (`at` in `scripts/sounds.json`, seconds from the start): change an animation's timing and its
+  sound has to be made again.
+- **Zoom** (`ZoomStops.event`, in `Lens.swift`): it compares `ZoomControl.target` before and after
+  a scroll, pinch or Z, so there is one click for each whole zoom the lens is sent to (section 8).
+  `resetZoom()` (exit, the cursor leaving the screen) closes the lens without a sound.
+- **Haptics**: `NSHapticFeedbackManager.defaultPerformer`, felt only on a Force Touch trackpad with
+  a finger on it. The launches have none: a session often opens from the keyboard.
+- **Sounds**: 6 wav files (48 kHz, 0.04 to 0.88 s) in the package's resource bundle
+  (`Bundle.module`; Xcode puts `GraticuleCore_GraticuleCore.bundle` in the app's Resources).
+  Each has three `AVAudioPlayer`s so it can sound over itself, at half volume. The same sound
+  again within 30 ms is left out (a scroll flying through the zoom's stops).
+- **A queue of its own**: players are made and played on one serial queue. Starting the audio
+  device can take tens of milliseconds, and a mouse move or key press never waits for it.
+- **Switches**: `Feedback.playsSounds` and `Feedback.usesHaptics`, set by `AppDelegate` before every
+  session from Play Sounds and Haptic Feedback (General tab, both on by default).
+- **Making the sounds again**: `earshot make --spec scripts/sounds.json -o Core/Sources/GraticuleCore/Feedback/Sounds`.
+  They are new takes of public-domain recordings (free to use), made as one set so their levels
+  match; the launches and the lens pair are recipes built from those takes. Chosen by
+  description and measurement, not by ear: listen to a change. A rising run of pitches fails
+  earshot's audit ("reads as cheap"), so the snapping ticks stay within two semitones. A new event
+  gets a case in `Feedback.Event`, an entry in the spec and a row here; `FeedbackTests` checks
+  every named file is there.
+- **Ticks with a tail don't stack**: a run of `tap/tone` or `pro_hover_tick/air` fails earshot's audit
+  (clicks where one tick's tail meets the next). Read the audit of a launch run before using it.
+- **A sound has to start at once**: `glass/tap` has its tap 0.11 s into the file, which would trail
+  the lens. Read `peak at` in earshot's answer before using a sound for something instant.
