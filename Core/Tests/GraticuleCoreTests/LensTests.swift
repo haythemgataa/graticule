@@ -152,7 +152,7 @@ final class LensTests: XCTestCase {
         control.nudge(by: 0.5)
         XCTAssertEqual(control.target, 2)
         control.nudge(by: 0.5)
-        XCTAssertEqual(control.target, pow(2, 1.5), accuracy: 1e-9)
+        XCTAssertEqual(control.target, 3, "2.83x settles on the nearest whole zoom")
         control.nudge(by: 100)
         XCTAssertEqual(control.target, LensLook.highestZoom)
     }
@@ -165,7 +165,8 @@ final class LensTests: XCTestCase {
         for _ in 0..<80 { control.nudge(by: -0.02); seen.append(control.target) }
         XCTAssertFalse(seen.contains { $0 > 1 && $0 < 2 })
         XCTAssertEqual(seen.last, 1)
-        XCTAssertTrue(seen.contains { $0 > 2 }, "past 2x it is smooth")
+        XCTAssertTrue(seen.contains { $0 > 2 })
+        XCTAssertTrue(seen.allSatisfy { $0 == $0.rounded() }, "always a whole zoom")
         // A touch isn't enough to open it or close it
         control.nudge(by: 0.05)
         XCTAssertEqual(control.target, 1)

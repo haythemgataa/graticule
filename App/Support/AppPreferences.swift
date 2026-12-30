@@ -26,6 +26,18 @@ final class AppPreferences {
         set { UserDefaults.standard.set(newValue, forKey: "passesThroughText") }
     }
 
+    /// Play Sounds: the overlay's small sounds. On unless switched off.
+    var playsSounds: Bool {
+        get { UserDefaults.standard.object(forKey: "playsSounds") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "playsSounds") }
+    }
+
+    /// Haptic Feedback: taps on a Force Touch trackpad. On unless switched off.
+    var usesHaptics: Bool {
+        get { UserDefaults.standard.object(forKey: "usesHaptics") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "usesHaptics") }
+    }
+
     /// Start Alignment Guides with `guideStyle` / `guideDirection` instead of dynamic and vertical.
     var remembersGuideStyle: Bool {
         get { UserDefaults.standard.bool(forKey: "remembersGuideStyle") }

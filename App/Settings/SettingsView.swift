@@ -1,3 +1,4 @@
+import GraticuleCore
 import ServiceManagement
 import Sparkle
 import SwiftUI
@@ -9,6 +10,8 @@ struct GeneralSettingsView: View {
 
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var showHintBar = AppPreferences.shared.showHintBar
+    @State private var playsSounds = AppPreferences.shared.playsSounds
+    @State private var usesHaptics = AppPreferences.shared.usesHaptics
     @State private var automaticallyChecksForUpdates: Bool
     @Environment(\.controlActiveState) private var controlActiveState
 
@@ -23,6 +26,14 @@ struct GeneralSettingsView: View {
             + "[GitHub Releases](\(AppBuild.releasesURL.absoluteString))."
         return (try? AttributedString(markdown: markdown)) ?? AttributedString(markdown)
     }()
+
+    /// Switching one on plays it once, alone: what you are about to get.
+    private static func sampleFeedback(sound: Bool, haptic: Bool) {
+        guard sound || haptic else { return }
+        Feedback.playsSounds = sound
+        Feedback.usesHaptics = haptic
+        Feedback.sample()
+    }
 
     var body: some View {
         SettingsPane {
@@ -60,6 +71,22 @@ struct GeneralSettingsView: View {
                 }
                 .onChange(of: showHintBar) { _, newValue in
                     AppPreferences.shared.showHintBar = newValue
+                }
+
+                Toggle(isOn: $playsSounds) {
+                    SettingLabel("Play Sounds", detail: "Small sounds as a tool opens and as you zoom.")
+                }
+                .onChange(of: playsSounds) { _, newValue in
+                    AppPreferences.shared.playsSounds = newValue
+                    Self.sampleFeedback(sound: newValue, haptic: false)
+                }
+
+                Toggle(isOn: $usesHaptics) {
+                    SettingLabel("Haptic Feedback", detail: "A tap on the trackpad as you zoom, on a Force Touch trackpad.")
+                }
+                .onChange(of: usesHaptics) { _, newValue in
+                    AppPreferences.shared.usesHaptics = newValue
+                    Self.sampleFeedback(sound: false, haptic: newValue)
                 }
 
                 Toggle(isOn: AppBuild.canAutoUpdate ? $automaticallyChecksForUpdates : .constant(false)) {

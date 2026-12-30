@@ -248,6 +248,7 @@ package final class MeasureWindow: OverlayWindow {
                 isHoveringSelection = true
                 crosshairView.hideForDrag()
                 CursorManager.shared.transitionToPointingHand()
+                Feedback.give(.hover)
             }
             selectionManager.updateHover(at: cp)
             selectionManager.updateLens(lens)

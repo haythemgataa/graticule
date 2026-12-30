@@ -9,7 +9,7 @@ let package = Package(
         .library(name: "GraticuleCore", targets: ["GraticuleCore"]),
     ],
     targets: [
-        .target(name: "GraticuleCore"),
+        .target(name: "GraticuleCore", resources: [.copy("Feedback/Sounds")]),
         .testTarget(
             name: "GraticuleCoreTests",
             dependencies: ["GraticuleCore"],

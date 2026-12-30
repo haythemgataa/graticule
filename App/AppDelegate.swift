@@ -117,6 +117,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegat
         // Measure finds text with the system's text models, which the system prepares once for
         // each app: a minute and a half, in the background. Have that over before the first overlay
         MeasureCoordinator.prepareTextFinding()
+        // The overlay's sounds, read in the background so the first session's first one is on time
+        Feedback.prepare()
 
         // Onboarding until it's finished. Decided once: an install from before it existed that can
         // already record the screen is set up. Never again after that, or reopening the app for the
@@ -145,8 +147,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegat
         guard canRecordScreen() else { return }
         hotkeyController.sessionStarted(command: .measure)
         let prefs = AppPreferences.shared
+        applyFeedback(prefs)
         MeasureCoordinator.shared.run(hideHintBar: !prefs.showHintBar, countsBorders: prefs.countsBorders,
                                       passesThroughText: prefs.passesThroughText)
+    }
+
+    /// Play Sounds and Haptic Feedback, for the session about to start.
+    private func applyFeedback(_ prefs: AppPreferences) {
+        Feedback.playsSounds = prefs.playsSounds
+        Feedback.usesHaptics = prefs.usesHaptics
     }
 
     /// Starts with the remembered color and direction when Remember is on, else dynamic and vertical
@@ -154,6 +163,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegat
         guard canRecordScreen() else { return }
         hotkeyController.sessionStarted(command: .alignmentGuides)
         let prefs = AppPreferences.shared
+        applyFeedback(prefs)
         let remembers = prefs.remembersGuideStyle
         AlignmentGuidesCoordinator.shared.run(
             hideHintBar: !prefs.showHintBar,

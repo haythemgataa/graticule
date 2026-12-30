@@ -210,16 +210,28 @@ package enum LensLines {
 
 /// The zoom the user has asked for, counted in doublings, and the easing toward it.
 package struct ZoomControl: Equatable {
-    /// log2 of the zoom asked for: 0 is 1x, 1 is 2x, 4 is 16x. Scrolling and pinching move it
-    /// smoothly from 1 up, and never leave it between 0 and 1.
+    /// log2 of where a scroll or pinch has got to: 0 is 1x, 1 is 2x, 4 is 16x. Scrolling and
+    /// pinching move it smoothly from 1 up, and never leave it between 0 and 1.
     package private(set) var level: CGFloat = 0
+    /// The zoom asked for, always a whole number: 1 (closed), then 2 to 16. The lens eases to it,
+    /// so a scroll clicks from one whole zoom into the next and never rests between two.
+    package private(set) var target: CGFloat = 1
     /// How far a scroll or pinch has gone toward opening the closed lens, or closing it from 2x.
     private var effort: CGFloat = 0
 
     package init() {}
 
     package static var highestLevel: CGFloat { log2(LensLook.highestZoom) }
-    package var target: CGFloat { pow(2, level) }
+    /// How far past a whole zoom a scroll has to be before the next one takes over: a little more
+    /// than half way, so one that wavers between two doesn't flip back and forth.
+    private static let hold: CGFloat = 0.6
+
+    /// The whole zoom nearest to where the scroll is.
+    private mutating func settle() {
+        guard level > 0 else { return target = 1 }
+        let zoom = pow(2, level)
+        if target < 2 || abs(zoom - target) > Self.hold { target = max(2, zoom.rounded()) }
+    }
 
     /// Scroll or pinch: `steps` doublings in (or out, if negative). From 1x it opens straight to 2x,
     /// and from 2x it closes, each once the scroll has gone `openingEffort` that way.
@@ -235,19 +247,25 @@ package struct ZoomControl: Equatable {
             level = min(level + steps, Self.highestLevel)
             effort = 0
         }
+        settle()
     }
 
-    /// A new scroll or pinch starts: what an earlier one left unfinished doesn't count toward it.
-    package mutating func startGesture() { effort = 0 }
+    /// A new scroll or pinch starts: what an earlier one left unfinished doesn't count toward it,
+    /// and it sets out from the whole zoom the lens is on.
+    package mutating func startGesture() {
+        effort = 0
+        if level > 0 { level = log2(target) }
+    }
 
     /// Z: on to the next whole doubling, and back to 1x after the highest.
     package mutating func stepUp() {
         let next = level.rounded() + 1
         level = next > Self.highestLevel ? 0 : next
         effort = 0
+        target = pow(2, level)
     }
 
-    package mutating func reset() { (level, effort) = (0, 0) }
+    package mutating func reset() { (level, effort, target) = (0, 0, 1) }
 
     /// The zoom to show `dt` seconds after showing `zoom`: it closes a fixed share of the remaining
     /// ratio per moment, so 2x to 4x moves like 4x to 8x, and lands exactly on the target.
@@ -256,5 +274,16 @@ package struct ZoomControl: Equatable {
         let share = 1 - exp(-dt / (time / 4))
         let next = exp(log(zoom) + (log(target) - log(zoom)) * share)
         return abs(next - target) <= 0.002 ? target : next
+    }
+}
+
+/// What to feel and hear as the zoom asked for changes: the lens opening, closing, and clicking
+/// into another whole zoom.
+package enum ZoomStops {
+    /// The zoom asked for went from `before` to `target` (`ZoomControl.target`).
+    package static func event(from before: CGFloat, to target: CGFloat) -> Feedback.Event? {
+        if before == target { return nil }
+        if before == 1 { return .lensOpen }
+        return target == 1 ? .lensClose : .zoomStep
     }
 }

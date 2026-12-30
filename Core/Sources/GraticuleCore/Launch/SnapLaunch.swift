@@ -27,6 +27,7 @@ package final class SnapLaunch: LaunchAnimation {
 
     override var reveal: (from: CGFloat, to: CGFloat) { (0.62, 0.76) }
     override var end: CGFloat { SnapLine.end }
+    override var sound: Feedback.Event? { .launchGuides }
 
     override func build() {
         // A colored guide isn't inverted, so its pieces aren't either; the labels always are

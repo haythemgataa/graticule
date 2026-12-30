@@ -1,0 +1,228 @@
+{
+  "sounds": [
+    {
+      "name": "launch_measure",
+      "recipe": {
+        "name": "launch_measure",
+        "says": "a small ratchet of very soft touches slowing to rest, then one more",
+        "space": "dry",
+        "layers": [
+          {
+            "sound": "tap/glass",
+            "at": 0.02,
+            "gain": -3,
+            "pitch": 2,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.09,
+            "gain": -4,
+            "pitch": 2,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.13,
+            "gain": -5,
+            "pitch": 1,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.17,
+            "gain": -5,
+            "pitch": 1,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.225,
+            "gain": -6,
+            "pitch": 0,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.3,
+            "gain": -6,
+            "pitch": 0,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.39,
+            "gain": -7,
+            "pitch": -1,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.5,
+            "gain": -8,
+            "pitch": -1,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.76,
+            "gain": 0,
+            "pitch": 0,
+            "seed": 0,
+            "lowpass": 4000
+          }
+        ]
+      },
+      "lufs": -29
+    },
+    {
+      "name": "launch_guides",
+      "recipe": {
+        "name": "launch_guides",
+        "says": "a few light very soft touches scattering, then a quick run of touches settling into place",
+        "space": "dry",
+        "layers": [
+          {
+            "sound": "tap/glass",
+            "at": 0.0,
+            "gain": 0,
+            "pitch": 1,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.04,
+            "gain": 0,
+            "pitch": 2,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.085,
+            "gain": 0,
+            "pitch": 0,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.135,
+            "gain": 0,
+            "pitch": 2,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.19,
+            "gain": 0,
+            "pitch": 1,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.52,
+            "gain": 0,
+            "pitch": 0,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.55,
+            "gain": 0,
+            "pitch": 1,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.585,
+            "gain": 0,
+            "pitch": 0,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.62,
+            "gain": 0,
+            "pitch": 1,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.66,
+            "gain": 0,
+            "pitch": 0,
+            "seed": 0,
+            "lowpass": 4000
+          },
+          {
+            "sound": "tap/glass",
+            "at": 0.7,
+            "gain": 0,
+            "pitch": 1,
+            "seed": 0,
+            "lowpass": 4000
+          }
+        ]
+      },
+      "lufs": -29
+    },
+    {
+      "name": "miss",
+      "want": "a quick double knock on a wooden block",
+      "sound": "knock/double"
+    },
+    {
+      "name": "lens_open",
+      "lufs": -26,
+      "recipe": {
+        "name": "lens_open",
+        "says": "a very soft touch",
+        "space": "dry",
+        "layers": [
+          {
+            "sound": "tap/glass",
+            "pitch": 4,
+            "lowpass": 3500
+          }
+        ]
+      }
+    },
+    {
+      "name": "lens_close",
+      "lufs": -26,
+      "recipe": {
+        "name": "lens_close",
+        "says": "a very soft touch",
+        "space": "dry",
+        "layers": [
+          {
+            "sound": "tap/glass",
+            "pitch": -3,
+            "lowpass": 3000
+          }
+        ]
+      }
+    },
+    {
+      "name": "zoom_step",
+      "want": "a tiny dry click",
+      "sound": "tick/soft"
+    }
+  ]
+}

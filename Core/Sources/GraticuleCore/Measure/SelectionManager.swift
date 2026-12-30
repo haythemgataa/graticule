@@ -72,6 +72,7 @@ package final class SelectionManager {
             return true
         } else {
             sel.shakeAndRemove()
+            Feedback.give(.miss)
             return false
         }
     }

@@ -187,6 +187,7 @@ package final class AlignmentGuidesWindow: OverlayWindow {
         if isHovering != wasHovering {
             if isHovering {
                 CursorManager.shared.transitionToPointingHand()
+                Feedback.give(.hover)
             } else {
                 CursorManager.shared.transitionBack()
             }

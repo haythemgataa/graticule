@@ -45,6 +45,9 @@ package class LaunchAnimation {
     var reveal: (from: CGFloat, to: CGFloat) { fatalError("Subclasses must override reveal") }
     /// Progress at which the animation has nothing left to show.
     var end: CGFloat { 1 }
+    /// What it sounds like: a run of ticks timed to the drawing (`scripts/sounds.json`). A change to
+    /// the animation's timing means making the sound again.
+    var sound: Feedback.Event? { nil }
     /// Add layers and animations to `root`. Runs inside the launch's transaction.
     func build() { fatalError("Subclasses must override build()") }
 
@@ -101,6 +104,7 @@ package class LaunchAnimation {
 
     package func start(in parent: CALayer) {
         isRunning = true
+        if let sound { Feedback.give(sound) }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         // Set before any animation is added: it only waits for the ones added after it
@@ -137,6 +141,7 @@ package class LaunchAnimation {
     package func cancel() {
         onReveal = nil
         onFinish = nil
+        if isRunning, let sound { Feedback.hush(sound) }
         finish(fades: false)
     }
 
@@ -152,6 +157,8 @@ package class LaunchAnimation {
         isRunning = false
         let root = root
         if fades {
+            // Cut short: its sound goes with it
+            if let sound { Feedback.hush(sound) }
             CATransaction.begin()
             CATransaction.setAnimationDuration(DesignTokens.Animation.fast)
             CATransaction.setCompletionBlock { root.removeFromSuperlayer() }
