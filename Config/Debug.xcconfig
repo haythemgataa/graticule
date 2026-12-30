@@ -1,0 +1,10 @@
+// Signing for local (Debug) builds.
+//
+// Ad-hoc by default, so the project builds on any Mac with no account. macOS ties Screen Recording
+// to the app's signature, and an ad-hoc signature is a new one with every build: the permission
+// has to be given again each time. To keep it across builds, sign with a certificate of your own:
+// copy Local.xcconfig.example to Local.xcconfig (git ignores it) and put your team in.
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Automatic
+
+#include? "Local.xcconfig"

@@ -1,0 +1,9 @@
+// Copy to Local.xcconfig, which git ignores, and put your own team in.
+//
+// Debug builds read it by themselves (Debug.xcconfig includes it). For a Release build, pass it:
+//   xcodebuild build -scheme Graticule -configuration Release -xcconfig Config/Local.xcconfig ...
+//
+// The team's ID is in Xcode's Settings > Accounts, and in the certificate itself:
+//   security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject   (the OU)
+DEVELOPMENT_TEAM = XXXXXXXXXX
+CODE_SIGN_IDENTITY = Apple Development
