@@ -8,6 +8,9 @@ DerivedData/
 # misc
 .DS_Store
 
+# a developer's own signing team (see Config/Local.xcconfig.example)
+Config/Local.xcconfig
+
 # local tooling
 .planning/
 .vscode/

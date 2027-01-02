@@ -39,6 +39,10 @@ targets:
         SUFeedURL: "https://github.com/haythemgataa/graticule/releases/latest/download/appcast.xml"
         SUPublicEDKey: "nQlHBasrae63Ai7buw0NQAWV7wMXI70LCFLFbnULImw="
         SUEnableAutomaticChecks: true
+    # Debug's signing is in the xcconfig, not below: a build setting here would outrank it, and it
+    # has to yield to Config/Local.xcconfig, where a developer puts their own team
+    configFiles:
+      Debug: Config/Debug.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cv.haythem.graticule
@@ -51,9 +55,6 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         MARKETING_VERSION: "0.3.0"
       configs:
-        Debug:
-          CODE_SIGN_IDENTITY: "-"
-          CODE_SIGN_STYLE: Automatic
         Release:
           CODE_SIGN_IDENTITY: "Developer ID Application"
           CODE_SIGN_STYLE: Manual

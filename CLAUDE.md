@@ -114,6 +114,9 @@ Project
   │   │                              CI fails if it or Info.plist doesn't match project.yml (pinned xcodegen)
   │   └─ project.xcworkspace/xcshareddata/swiftpm/Package.resolved — the app's pins (Sparkle,
   │      KeyboardShortcuts); committed, xcodegen leaves it in place
+  ├─ Config/
+  │   ├─ Debug.xcconfig            — Debug's signing: ad-hoc, unless Local.xcconfig beside it names a team
+  │   └─ Local.xcconfig.example    — copy to Local.xcconfig (git ignores it) and put your own team in
   └─ ExportOptions.plist           — Developer ID export for xcodebuild -exportArchive
 
 CI/CD (.github/workflows/)
@@ -1286,6 +1289,13 @@ Measure's `handleExit()` first cancels its search for text, which can still be r
   `xattr -dr com.apple.quarantine "/Applications/Graticule.app"`. Screen Recording must be
   re-granted per build (ad-hoc signature changes every build): the old entry in Privacy & Security
   → Screen Recording no longer matches, so remove it with − and add the app again with +
+- Local builds are ad-hoc too, with the same Screen Recording trouble, unless
+  `Config/Local.xcconfig` names a team (copy `Local.xcconfig.example`; an Apple Development
+  certificate will do). Signed with a certificate the app is the same one to macOS from build to
+  build, so the permission is given once. Debug reads the file by itself: `Config/Debug.xcconfig`
+  includes it, and Debug's signing lives there because a build setting in `project.yml` would
+  outrank the file. A Release build takes it with `-xcconfig Config/Local.xcconfig`. CI and
+  releases pass their signing on the command line, which outranks all of it
 - GitHub Secrets, all optional: `DEVELOPER_ID_CERT_BASE64`, `DEVELOPER_ID_CERT_PASSWORD`,
   `KEYCHAIN_PASSWORD`, `APPLE_ID`, `NOTARY_PASSWORD`, `TEAM_ID` (signed releases) and
   `SPARKLE_PRIVATE_KEY` (appcast). None are set yet, so releases are unsigned and Check for
@@ -1689,6 +1699,13 @@ Bugs encountered and fixed — avoid re-introducing these:
 - **Measuring `run()` or the overlay from a new binary without thinking of its first run**: the
   first session of a process takes 100 to 190 ms in `run()` (30 to 50 after), and see the model
   preparation above. Compare like with like: the same session number, alternating builds.
+
+- **A new Apple Development certificate that signs nothing**: on a Mac that never signed before,
+  `security find-identity -v -p codesigning` lists no valid identity although Xcode just made
+  one, and `codesign` fails with "unable to build chain to self-signed root". The keychain lacks
+  the intermediate the certificate was issued by (Worldwide Developer Relations, G3). Xcode ships
+  it: `security add-certificates -k ~/Library/Keychains/login.keychain-db` with
+  `AppleWWDRCA-2030.cer` from `Xcode.app/Contents/SharedFrameworks/DVTFoundation.framework/Resources`.
 
 ---
 

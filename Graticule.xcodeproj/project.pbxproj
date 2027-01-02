@@ -31,6 +31,7 @@
 		0438045475D0B8BC25EC2F32 /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
 		05FFDD98BB5F7696C1D40C5B /* HotkeyController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyController.swift; sourceTree = "<group>"; };
 		0FEA0FCCE0188DE2191690BF /* OnboardingArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingArtwork.swift; sourceTree = "<group>"; };
+		14DBE03D00C6AD7D4E8A8D80 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		14EB9A521E954CC3D4A72AE4 /* CommandGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandGlyph.swift; sourceTree = "<group>"; };
 		160EC2B03C8520B2F310A0C6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2C7AF8175AE1142FE127EFD8 /* MenuBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarController.swift; sourceTree = "<group>"; };
@@ -63,6 +64,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		3950B92052F0665E60AACF40 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				14DBE03D00C6AD7D4E8A8D80 /* Debug.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		3BC1ECBA76F2762B20028A8F /* Support */ = {
 			isa = PBXGroup;
 			children = (
@@ -155,6 +164,7 @@
 			isa = PBXGroup;
 			children = (
 				ABCB3C0A3464DDCD9BCD6D34 /* App */,
+				3950B92052F0665E60AACF40 /* Config */,
 				5521380DF4160E0439D8A6F5 /* Packages */,
 				A5D13524BBA386A54AE11517 /* Products */,
 			);
@@ -284,12 +294,11 @@
 		};
 		4C44A00739CF0F690D81CE17 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 14DBE03D00C6AD7D4E8A8D80 /* Debug.xcconfig */;
 			buildSettings = {
 				ARCHS = "$(ARCHS_STANDARD)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/Resources/Graticule.entitlements;
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
